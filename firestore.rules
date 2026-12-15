@@ -1,0 +1,214 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Single Website Owner Only: verified Google account matching owner email.
+    // No public admin registration, no role selection, no self-elevation.
+    function isOwnerAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'ampmradio00@gmail.com';
+    }
+
+    function isValidHttpUrl(url) {
+      return url is string && url.size() <= 1000 && (url == '' || url.matches('^https?://.*') || url.matches('^/.*'));
+    }
+
+    // --- Validation Blueprints ---
+    function isValidOwnerProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'preferredLanguage', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'photoURL', 'preferredLanguage', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 1000))
+        && data.preferredLanguage in ['ta', 'en', 'si']
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidArticle(data) {
+      return data.keys().hasAll(['id', 'title', 'summary', 'content', 'category', 'language', 'mediaType', 'tags', 'status', 'isBreaking', 'isFeatured', 'authorId', 'authorName', 'views', 'shares', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'title', 'summary', 'content', 'category', 'language', 'mediaUrl', 'mediaType', 'videoUrl', 'tags', 'status', 'isBreaking', 'isFeatured', 'authorId', 'authorName', 'views', 'shares', 'publishedAt', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 200
+        && data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 500
+        && data.content is string && data.content.size() >= 20 && data.content.size() <= 40000
+        && data.category in ['sri_lanka', 'world', 'politics', 'business', 'sports', 'entertainment', 'technology', 'weather']
+        && data.language in ['ta', 'en', 'si']
+        && (!('mediaUrl' in data) || isValidHttpUrl(data.mediaUrl))
+        && data.mediaType in ['image', 'video', 'none']
+        && (!('videoUrl' in data) || isValidHttpUrl(data.videoUrl))
+        && data.tags is list && data.tags.size() <= 10 && (data.tags.size() == 0 || (data.tags[0] is string && data.tags[0].size() <= 40))
+        && data.status in ['draft', 'published']
+        && data.isBreaking is bool
+        && data.isFeatured is bool
+        && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100
+        && data.views is int && data.views >= 0
+        && data.shares is int && data.shares >= 0
+        && (!('publishedAt' in data) || data.publishedAt == null || data.publishedAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBroadcastConfig(data) {
+      return data.keys().hasAll(['tvEnabled', 'tvTitle', 'tvStreamUrl', 'authorizedDomains', 'radioEnabled', 'radioTitle', 'radioStreamUrl', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['tvEnabled', 'tvTitle', 'tvStreamUrl', 'tvBackupUrl', 'authorizedDomains', 'radioEnabled', 'radioTitle', 'radioStreamUrl', 'radioShowName', 'logoUrl', 'activeCategories', 'showLiveRadioBanner', 'updatedBy', 'updatedAt'])
+        && data.tvEnabled is bool
+        && data.tvTitle is string && data.tvTitle.size() >= 1 && data.tvTitle.size() <= 160
+        && isValidHttpUrl(data.tvStreamUrl)
+        && (!('tvBackupUrl' in data) || isValidHttpUrl(data.tvBackupUrl))
+        && data.authorizedDomains is list && data.authorizedDomains.size() <= 20 && (data.authorizedDomains.size() == 0 || (data.authorizedDomains[0] is string && data.authorizedDomains[0].size() <= 120))
+        && data.radioEnabled is bool
+        && data.radioTitle is string && data.radioTitle.size() >= 1 && data.radioTitle.size() <= 160
+        && isValidHttpUrl(data.radioStreamUrl)
+        && (!('radioShowName' in data) || (data.radioShowName is string && data.radioShowName.size() <= 160))
+        && (!('logoUrl' in data) || isValidHttpUrl(data.logoUrl))
+        && (!('activeCategories' in data) || (data.activeCategories is list && data.activeCategories.size() <= 12))
+        && (!('showLiveRadioBanner' in data) || data.showLiveRadioBanner is bool)
+        && isValidId(data.updatedBy)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFeedbackTip(data) {
+      return data.keys().hasAll(['id', 'type', 'subject', 'message', 'category', 'contactName', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'type', 'subject', 'message', 'category', 'mediaUrl', 'contactName', 'contactEmail', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.type in ['news_tip', 'feedback', 'correction', 'contact']
+        && data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 160
+        && data.message is string && data.message.size() >= 10 && data.message.size() <= 4000
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && (!('mediaUrl' in data) || isValidHttpUrl(data.mediaUrl))
+        && data.contactName is string && data.contactName.size() >= 1 && data.contactName.size() <= 100
+        && (!('contactEmail' in data) || (data.contactEmail is string && data.contactEmail.size() <= 160))
+        && data.status in ['new', 'reviewing', 'resolved', 'archived']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['id', 'actorUid', 'actorName', 'action', 'targetType', 'targetId', 'createdAt'])
+        && data.keys().hasOnly(['id', 'actorUid', 'actorName', 'action', 'targetType', 'targetId', 'details', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.actorUid)
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 100
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 100
+        && data.targetType in ['article', 'broadcast', 'logo', 'category', 'feedback']
+        && data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128
+        && (!('details' in data) || (data.details is string && data.details.size() <= 500))
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Single Owner Profile (Owner-only read & write)
+    match /owner/{ownerId} {
+      allow get, list: if isValidId(ownerId) && isOwnerAdmin();
+      allow create, update: if isValidId(ownerId)
+        && isOwnerAdmin()
+        && isValidOwnerProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // 2. Articles (Public reads published only; Single Owner-only create, edit, delete)
+    match /articles/{articleId} {
+      allow get: if isValidId(articleId) && (existing().status == 'published' || isOwnerAdmin());
+      allow list: if existing().status == 'published' || isOwnerAdmin();
+
+      allow create: if isValidId(articleId)
+        && isOwnerAdmin()
+        && isValidArticle(incoming())
+        && incoming().id == articleId
+        && incoming().authorId == request.auth.uid
+        && incoming().views == 0
+        && incoming().shares == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(articleId)
+        && isValidArticle(incoming())
+        && incoming().id == existing().id
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && (
+          (isOwnerAdmin() && incoming().updatedAt == request.time) ||
+          (existing().status == 'published'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['views', 'shares'])
+            && incoming().views >= existing().views
+            && incoming().views <= existing().views + 1
+            && incoming().shares >= existing().shares
+            && incoming().shares <= existing().shares + 1)
+        );
+
+      allow delete: if isValidId(articleId) && isOwnerAdmin();
+    }
+
+    // 3. Broadcast, Logo & Homepage Config (Public read, Single Owner-only write)
+    match /broadcastConfig/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if false;
+      allow create, update: if isValidId(configId)
+        && isOwnerAdmin()
+        && isValidBroadcastConfig(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // 4. Visitor Contact Messages, Tips & Feedback (Public create with status 'new'; Owner-only read/update/delete)
+    match /feedbackTips/{tipId} {
+      allow get: if isValidId(tipId) && isOwnerAdmin();
+      allow list: if isOwnerAdmin();
+      allow create: if isValidId(tipId)
+        && isValidFeedbackTip(incoming())
+        && incoming().id == tipId
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(tipId)
+        && isOwnerAdmin()
+        && isValidFeedbackTip(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidId(tipId) && isOwnerAdmin();
+    }
+
+    // 5. Immutable Owner Audit Logs
+    match /auditLogs/{logId} {
+      allow get: if isValidId(logId) && isOwnerAdmin();
+      allow list: if isOwnerAdmin();
+      allow create: if isValidId(logId)
+        && isOwnerAdmin()
+        && isValidAuditLog(incoming())
+        && incoming().id == logId
+        && incoming().actorUid == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

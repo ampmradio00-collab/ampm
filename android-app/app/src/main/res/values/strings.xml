@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">AM PM NEWS MEDIA</string>
+    <!-- Update this URL to your custom HTTPS domain before building the release APK -->
+    <string name="web_app_url">https://ais-pre-zwkkrgh5urkymv455mk77d-946764498679.asia-southeast1.run.app</string>
+    <string name="offline_title">இணைய இணைப்பு இல்லை / No Internet Connection</string>
+    <string name="retry_label">மீண்டும் முயற்சி / Retry</string>
+</resources>

@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme.AMPMNews" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">#0B132B</item>
+        <item name="colorPrimaryVariant">#070B16</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSecondary">#B91C1C</item>
+        <item name="android:statusBarColor">#0B132B</item>
+        <item name="android:navigationBarColor">#0B132B</item>
+    </style>
+</resources>

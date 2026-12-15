@@ -1,0 +1,30 @@
+###############################################################################
+# MediaMTX Configuration for AM PM NEWS MEDIA Live TV Pipeline
+# Pipeline: Camera -> OBS Studio (RTMP :1935) -> MediaMTX -> HLS (.m3u8) -> Web
+###############################################################################
+
+logLevel: info
+logDestinations: [stdout]
+
+# RTMP Ingest from OBS Studio
+rtmp: yes
+rtmpAddress: :1935
+
+# HLS Output (Low-Latency MPEG-TS / fMP4 behind Nginx HTTPS reverse proxy)
+hls: yes
+hlsAddress: :8888
+hlsAlwaysRemux: yes
+hlsVariant: lowLatency
+hlsSegmentCount: 7
+hlsSegmentDuration: 1s
+hlsPartDuration: 200ms
+hlsAllowOrigin: 'https://ampmnews.media'
+
+# Restrict publish access: replace STREAM_PUBLISH_SECRET before production use
+paths:
+  live/ampm:
+    source: publisher
+    publishUser: ampm_studio
+    publishPass: CHANGE_THIS_STRONG_PUBLISH_SECRET
+    readUser: ""
+    readPass: ""

@@ -1,0 +1,8 @@
+{
+  "name": "AM PM NEWS MEDIA",
+  "description": "Multilingual digital news media platform featuring breaking news, Live TV HLS streaming, Live Radio, and editorial publishing CMS in English, Tamil, and Sinhala.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

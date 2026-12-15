@@ -1,0 +1,124 @@
+{
+  "entities": {
+    "OwnerProfile": {
+      "title": "OwnerProfile",
+      "description": "Single verified website owner profile.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "photoURL": { "type": "string", "maxLength": 1000 },
+        "preferredLanguage": { "type": "string", "enum": ["ta", "en", "si"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "preferredLanguage", "updatedAt"]
+    },
+    "Article": {
+      "title": "Article",
+      "description": "News article managed exclusively by the single website owner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "summary": { "type": "string", "minLength": 10, "maxLength": 500 },
+        "content": { "type": "string", "minLength": 20, "maxLength": 40000 },
+        "category": { "type": "string", "enum": ["sri_lanka", "world", "politics", "business", "sports", "entertainment", "technology", "weather"] },
+        "language": { "type": "string", "enum": ["ta", "en", "si"] },
+        "mediaUrl": { "type": "string", "maxLength": 1000 },
+        "mediaType": { "type": "string", "enum": ["image", "video", "none"] },
+        "videoUrl": { "type": "string", "maxLength": 1000 },
+        "tags": { "type": "array" },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "isBreaking": { "type": "boolean" },
+        "isFeatured": { "type": "boolean" },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "views": { "type": "integer" },
+        "shares": { "type": "integer" },
+        "publishedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "summary", "content", "category", "language", "mediaType", "tags", "status", "isBreaking", "isFeatured", "authorId", "authorName", "views", "shares", "createdAt", "updatedAt"]
+    },
+    "BroadcastConfig": {
+      "title": "BroadcastConfig",
+      "description": "Owner-configured Live TV (OBS/MediaMTX HLS), Live Radio, brand logo, and homepage section settings.",
+      "type": "object",
+      "properties": {
+        "tvEnabled": { "type": "boolean" },
+        "tvTitle": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "tvStreamUrl": { "type": "string", "maxLength": 1000 },
+        "tvBackupUrl": { "type": "string", "maxLength": 1000 },
+        "authorizedDomains": { "type": "array" },
+        "radioEnabled": { "type": "boolean" },
+        "radioTitle": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "radioStreamUrl": { "type": "string", "maxLength": 1000 },
+        "radioShowName": { "type": "string", "maxLength": 160 },
+        "logoUrl": { "type": "string", "maxLength": 1000 },
+        "activeCategories": { "type": "array" },
+        "showLiveRadioBanner": { "type": "boolean" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tvEnabled", "tvTitle", "tvStreamUrl", "authorizedDomains", "radioEnabled", "radioTitle", "radioStreamUrl", "updatedBy", "updatedAt"]
+    },
+    "FeedbackTip": {
+      "title": "FeedbackTip",
+      "description": "Contact messages, reader feedback, and news tips submitted by visitors.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["news_tip", "feedback", "correction", "contact"] },
+        "subject": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "message": { "type": "string", "minLength": 10, "maxLength": 4000 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "mediaUrl": { "type": "string", "maxLength": 1000 },
+        "contactName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "contactEmail": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "enum": ["new", "reviewing", "resolved", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "type", "subject", "message", "category", "contactName", "status", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable owner activity log.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "action": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "targetType": { "type": "string", "enum": ["article", "broadcast", "logo", "category", "feedback"] },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "details": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "actorUid", "actorName", "action", "targetType", "targetId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/owner/{ownerId}": {
+      "schema": { "$ref": "#/entities/OwnerProfile" },
+      "description": "Single verified owner profile."
+    },
+    "/articles/{articleId}": {
+      "schema": { "$ref": "#/entities/Article" },
+      "description": "Multilingual news articles (public read for published only; owner-only write)."
+    },
+    "/broadcastConfig/{configId}": {
+      "schema": { "$ref": "#/entities/BroadcastConfig" },
+      "description": "Live TV HLS, Live Radio, logo, and homepage configuration."
+    },
+    "/feedbackTips/{tipId}": {
+      "schema": { "$ref": "#/entities/FeedbackTip" },
+      "description": "Visitor contact messages, news tips, and feedback."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable owner audit log."
+    }
+  }
+}
